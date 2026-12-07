@@ -4,7 +4,6 @@ namespace Kanboard\Plugin\Telegram\Notification;
 
 use Longman\TelegramBot\Request;
 use Longman\TelegramBot\Telegram as TelegramClass;
-use Longman\TelegramBot\Exception\TelegramException;
 use Kanboard\Core\Base;
 use Kanboard\Core\Notification\NotificationInterface;
 use Kanboard\Model\TaskModel;
@@ -196,16 +195,19 @@ class Telegram extends Base implements NotificationInterface
             // Create Telegram API object
             $telegram = new TelegramClass($apikey, $bot_username);
 
-            // Setup proxy details if set in kanboard configuration
+            $client_config = [
+                'base_uri' => 'https://api.telegram.org',
+                'timeout' => 10.0,
+                'connect_timeout' => 5.0,
+            ];
+
             if ($telegram_proxy != '')
             {
-                Request::setClient(new \GuzzleHttp\Client([
-                    'base_uri' => 'https://api.telegram.org',
-                    'timeout' => 20,
-                    'verify' => false,
-                    'proxy'   => $telegram_proxy,
-                ]));
+                $client_config['proxy'] = $telegram_proxy;
+                $client_config['verify'] = false;
             }
+
+            Request::setClient(new \GuzzleHttp\Client($client_config));
 
             // Message payload
             if ($is_topic)
@@ -223,6 +225,9 @@ class Telegram extends Base implements NotificationInterface
             // Send any attachment if exists
             if ($attachment != '')
             {
+                $client_config['timeout'] = 60.0;
+                Request::setClient(new \GuzzleHttp\Client($client_config));
+
                 if ($is_image == true)
                 {
                     // Sent image
@@ -243,16 +248,20 @@ class Telegram extends Base implements NotificationInterface
                     ];
                     $result_att = Request::sendDocument($data_file);
                 }
-
-                // Remove temporory file
+            }
+        }
+        catch (\Throwable $e)
+        {
+            // Exception messages can include the bot token in the request URL.
+            error_log('Telegram notification failed: ' . get_class($e));
+        }
+        finally
+        {
+            if ($attachment != '')
+            {
                 unlink($attachment);
                 rmdir(sys_get_temp_dir() . "/kanboard_telegram_plugin");
             }
-        }
-        catch (TelegramException $e)
-        {
-            // log telegram errors
-            error_log($e->getMessage());
         }
     }
 
