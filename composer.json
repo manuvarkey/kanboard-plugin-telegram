@@ -14,7 +14,7 @@
         "discard-changes": true
     },
     "require" : {
-        "php" : ">=7.3|>=8.0",
+        "php" : "^8.1",
         "longman/telegram-bot" : "0.82.0"
     }
 }

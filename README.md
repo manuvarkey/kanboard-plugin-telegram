@@ -13,6 +13,7 @@ Requirements
 ------------
 
 - Kanboard >= 1.2.22
+- PHP 8.1 or later within PHP 8
 - Telegram bot
 
 Installation
